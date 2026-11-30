@@ -989,6 +989,10 @@ function cancelLaunchOverlay() {
   state.isLaunching = false;
   document.body.classList.remove('launching');
   document.getElementById('btn-launch-back')?.classList.remove('visible');
+  if (state.launchingGameId) {
+    const idx = sortedHomeGames().findIndex(x => x.id === state.launchingGameId);
+    if (idx >= 0) state.homeIndex = idx;
+  }
   renderHome();
 }
 
@@ -1010,6 +1014,7 @@ function launchGame(id) {
   }
   if (state.isLaunching) return;
   state.isLaunching = true;
+  state.launchingGameId = id;
   stopTrailer();
   const g = state.games.find(x => x.id === id);
   if (g) {
