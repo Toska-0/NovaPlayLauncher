@@ -51,6 +51,7 @@ public sealed class InstallerForm : Form
     {
         _uninstallMode = uninstallMode;
         Text = uninstallMode ? "Удаление NovaPlay" : "Установка NovaPlay";
+        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(760, 480);

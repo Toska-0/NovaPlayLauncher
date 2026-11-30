@@ -85,6 +85,7 @@ public class MainForm : Form
         _xinput = new XInputService();
 
         Text = "NovaPlay";
+        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         BackColor = Color.FromArgb(6, 9, 19);
         KeyPreview = true;
         ApplyWindowMode(_store.Settings.Fullscreen);
