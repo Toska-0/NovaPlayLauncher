@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaPlay</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Boot Splash Screen -->
+  <div id="boot-splash" class="boot-splash hidden">
+    <canvas id="boot-particles" class="boot-particles"></canvas>
+    <div class="boot-ambient"></div>
+    <div class="boot-stage">
+      <div class="boot-orb-wrap">
+        <div class="boot-pulse-ring r1"></div>
+        <div class="boot-pulse-ring r2"></div>
+        <div class="boot-orb">
+          <svg class="boot-orb-svg" viewBox="0 0 140 140" fill="none">
+            <defs>
+              <radialGradient id="novaGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#818cf8" stop-opacity="0.55" />
+                <stop offset="55%" stop-color="#6d28d9" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="novaOrbit" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="50%" stop-color="#a78bfa" />
+                <stop offset="100%" stop-color="#c084fc" />
+              </linearGradient>
+              <linearGradient id="prismLeft" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e0e7ff" />
+                <stop offset="100%" stop-color="#818cf8" />
+              </linearGradient>
+              <linearGradient id="prismDiag" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="55%" stop-color="#e0e7ff" />
+                <stop offset="100%" stop-color="#c084fc" />
+              </linearGradient>
+              <linearGradient id="prismRight" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#a855f7" />
+                <stop offset="100%" stop-color="#4f46e5" />
+              </linearGradient>
+            </defs>
+
+            <!-- Soft energy halo -->
+            <circle cx="70" cy="70" r="64" fill="url(#novaGlow)" />
+
+            <!-- Outer orbital arcs -->
+            <path class="boot-orbit orbit-1" d="M 22 52 A 52 52 0 0 1 110 38" stroke="url(#novaOrbit)" stroke-width="2.6" stroke-linecap="round" />
+            <path class="boot-orbit orbit-2" d="M 118 88 A 52 52 0 0 1 30 102" stroke="url(#novaOrbit)" stroke-width="2.6" stroke-linecap="round" />
+            <circle class="boot-sat sat-1" cx="110" cy="38" r="3.2" fill="#38bdf8" />
+            <circle class="boot-sat sat-2" cx="30" cy="102" r="3.2" fill="#c084fc" />
+
+            <!-- Original NovaPlay N-Play Prism Emblem -->
+            <g class="boot-emblem">
+              <!-- Left pillar -->
+              <path class="boot-facet f1" d="M 42 38 L 54 45 L 54 95 L 42 102 Z" fill="url(#prismLeft)" />
+              <!-- Right play apex -->
+              <path class="boot-facet f2" d="M 84 62 L 104 70 L 84 78 Z" fill="#38bdf8" />
+              <!-- Diagonal energy ribbon (N + Play top/bottom convergence) -->
+              <path class="boot-facet f3" d="M 42 38 L 98 70 L 84 76 L 54 58 Z" fill="url(#prismDiag)" />
+              <path class="boot-facet f4" d="M 54 82 L 84 64 L 98 70 L 42 102 Z" fill="url(#prismRight)" />
+              <!-- Nova 4-point star flare at apex -->
+              <path class="boot-star" d="M 98 59 L 100 68 L 109 70 L 100 72 L 98 81 L 96 72 L 87 70 L 96 68 Z" fill="#ffffff" />
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="boot-wordmark">
+        <span class="boot-title">NOVAPLAY</span>
+        <span class="boot-sub">GAME LAUNCHER</span>
+      </div>
+    </div>
+    <button id="boot-skip" class="btn-glass small boot-skip">Пропустить</button>
+  </div>
+
+  <!-- Dynamic Hero Background -->
+  <div id="hero-backdrop">
+    <div id="hero-img-a" class="hero-layer active"></div>
+    <div id="hero-img-b" class="hero-layer"></div>
+    <video id="hero-video" class="hero-video" muted playsinline loop></video>
+    <div id="hero-ambient-glow"></div>
+    <div class="hero-vignette"></div>
+    <div class="hero-particles"></div>
+  </div>
+
+  <!-- Launch Animation Overlay -->
+  <div id="launch-overlay" class="launch-overlay">
+    <button id="btn-launch-back" class="btn-glass small launch-back-btn">← Вернуться на главный экран</button>
+    <img id="launch-logo" alt="" class="hidden" />
+    <div id="launch-title" class="launch-title"></div>
+  </div>
+
+  <!-- Top Navigation Bar (PS5 Home Style) -->
+  <canvas id="snow-canvas" class="snow-canvas hidden"></canvas>
+  <header id="topbar">
+    <div id="ny-garland" class="ny-garland hidden"></div>
+    <div class="topbar-left">
+      <div class="brand-logo" title="NovaPlay">
+        <span class="brand-orb"></span>
+        <span class="brand-text">NOVA<strong>PLAY</strong></span>
+      </div>
+      <nav id="main-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="home">Главная</button>
+        <button class="tab-btn" data-tab="library">Библиотека <span id="lib-count" class="badge">0</span></button>
+        <button class="tab-btn" data-tab="favorites">Избранное</button>
+        <button class="tab-btn" data-tab="clients">Библиотека клиента</button>
+        <button class="tab-btn" data-tab="downloads">Загрузки <span id="dl-count" class="badge hidden">0</span></button>
+        <button class="tab-btn" data-tab="emulators">Эмуляторы</button>
+        <button class="tab-btn" data-tab="settings">Настройки</button>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btn-scan-quick" class="icon-pill" title="Сканировать игры на диске">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+        <span>Сканировать</span>
+      </button>
+      <div id="sys-volume-pill" class="status-pill" title="Громкость Windows">
+        <span>🔊</span>
+        <span id="sys-volume-text">--%</span>
+      </div>
+      <div id="gp-battery-pill" class="status-pill hidden" title="Заряд геймпада">
+        <span id="gp-battery-text">🔋 --%</span>
+      </div>
+      <div id="gamepad-indicator" class="status-pill disconnected" title="Статус геймпада">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4M15 11h.01M17 13h.01"/></svg>
+        <span id="gamepad-status-text">Клавиатура</span>
+      </div>
+      <div id="clock" class="clock">00:00</div>
+      <button id="btn-power" class="icon-btn" title="Питание и выход">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main id="app-main">
+    <!-- HOME VIEW (PS5 Style) -->
+    <section id="view-home" class="view active">
+      <div id="home-empty" class="empty-state hidden">
+        <div class="empty-orb"></div>
+        <h2>Библиотека игр пуста</h2>
+        <p>Нажмите «Сканировать диски», чтобы автоматически найти установленные игры Steam, Epic, GOG и локальные игры, загрузить обложки и описания.</p>
+        <div class="empty-actions">
+          <button id="btn-empty-scan" class="btn-primary focusable">Сканировать диски</button>
+          <button id="btn-empty-add" class="btn-secondary focusable">Добавить .exe вручную</button>
+        </div>
+      </div>
+
+      <div id="home-content" class="home-content">
+        <!-- Horizontal Game Strip (PS5) -->
+        <div class="carousel-wrapper">
+          <div id="carousel-track" class="carousel-track"></div>
+        </div>
+
+        <!-- Selected Game Hero Details -->
+        <div class="hero-details">
+          <div class="hero-info">
+            <div id="hero-logo-wrap" class="hero-logo-wrap">
+              <img id="hero-logo-img" alt="" class="hidden" />
+              <h1 id="hero-title-fallback" class="hero-title-fallback"></h1>
+            </div>
+
+            <div id="hero-meta" class="hero-meta"></div>
+            <p id="hero-desc" class="hero-desc"></p>
+
+            <div class="hero-actions">
+              <button id="btn-play" class="btn-play focusable">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span>ИГРАТЬ</span>
+              </button>
+              <button id="btn-details" class="btn-glass focusable">Подробнее</button>
+              <button id="btn-fav" class="btn-glass icon-only focusable" title="В избранное">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-right-col">
+            <div id="home-achievements" class="home-achievements hidden">
+              <div class="home-ach-head">
+                <span class="stat-label">Достижения <strong id="home-ach-count"></strong></span>
+                <div id="home-ach-spinner" class="mini-spinner hidden"></div>
+                <span id="home-ach-status" class="home-ach-status hidden"></span>
+              </div>
+              <div id="home-ach-icons" class="home-ach-icons"></div>
+            </div>
+            <div id="hero-stats" class="hero-stats"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIBRARY VIEW (Steam Big Picture Grid) -->
+    <section id="view-library" class="view">
+      <div class="library-toolbar">
+        <div class="filter-chips" id="library-filters">
+          <button class="chip active focusable" data-filter="all">Все игры</button>
+          <button class="chip focusable" data-filter="Steam">Steam</button>
+          <button class="chip focusable" data-filter="Epic">Epic Games</button>
+          <button class="chip focusable" data-filter="GOG">GOG</button>
+          <button class="chip focusable" data-filter="Local">Локальные</button>
+        </div>
+        <div class="library-controls">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="library-search" type="text" placeholder="Поиск игры..." />
+          </div>
+          <select id="library-sort" class="select-glass">
+            <option value="recent">Недавние</option>
+            <option value="alpha">По алфавиту</option>
+            <option value="playtime">По времени в игре</option>
+          </select>
+          <button id="btn-add-game" class="btn-glass focusable">+ Добавить .exe</button>
+        </div>
+      </div>
+      <div id="library-grid" class="game-grid"></div>
+    </section>
+
+    <!-- FAVORITES VIEW -->
+    <section id="view-favorites" class="view">
+      <div class="section-header">
+        <h2>Избранные игры</h2>
+      </div>
+      <div id="favorites-grid" class="game-grid"></div>
+    </section>
+
+    <!-- CLIENT LIBRARY VIEW -->
+    <section id="view-clients" class="view">
+      <div class="library-toolbar">
+        <div class="filter-chips" id="client-sources">
+          <button class="chip active focusable" data-csrc="Steam">Steam</button>
+          <button class="chip focusable" data-csrc="Epic">Epic Games</button>
+          <button class="chip focusable" data-csrc="GOG">GOG Galaxy</button>
+        </div>
+        <div class="library-controls">
+          <span id="clients-note" style="font-size:12.5px;color:var(--text-muted);"></span>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="clients-search" type="text" placeholder="Поиск в аккаунте..." />
+          </div>
+          <button id="btn-clients-refresh" class="btn-glass focusable">Обновить</button>
+        </div>
+      </div>
+      <div id="clients-grid" class="game-grid"></div>
+    </section>
+
+    <!-- DOWNLOADS VIEW -->
+    <section id="view-downloads" class="view">
+      <div class="section-header" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:16px;">
+        <div>
+          <h2>Загрузки</h2>
+          <div id="downloads-summary" style="font-size:13px;color:var(--text-muted);margin-top:4px;">Мониторинг загрузок Steam в реальном времени</div>
+        </div>
+        <button id="btn-open-steam-dl" class="btn-glass small focusable">Менеджер загрузок Steam</button>
+      </div>
+      <div id="downloads-drives" class="dl-drives-bar"></div>
+      <div id="downloads-list" class="downloads-list"></div>
+    </section>
+
+    <!-- EMULATORS VIEW -->
+    <section id="view-emulators" class="view">
+      <div class="library-toolbar">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <h2 style="font-size:24px;">Эмуляторы и ROM-игры</h2>
+          <div id="emulators-list" class="folders-list" style="margin-top:0;"></div>
+        </div>
+        <div class="library-controls">
+          <button id="set-add-emu" class="btn-primary focusable">+ Добавить эмулятор</button>
+          <button id="set-scan-emu" class="btn-glass focusable">Сканировать ROM</button>
+        </div>
+      </div>
+      <div id="emulators-grid" class="game-grid"></div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view">
+      <div class="settings-container">
+        <h2>Настройки NovaPlay</h2>
+
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3>Библиотека и автопоиск</h3>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Автопоиск игр на диске</div>
+                <div class="setting-sub">Сканировать Steam, Epic, GOG, Xbox и папки с играми</div>
+              </div>
+              <button id="set-scan-now" class="btn-primary focusable">Сканировать</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Загрузить обложки и описания</div>
+                <div class="setting-sub">Автоматически скачать логотипы, фоны и описания из сети</div>
+              </div>
+              <button id="set-fetch-meta" class="btn-glass focusable">Загрузить</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Добавить игру вручную</div>
+                <div class="setting-sub">Выбрать любой .exe файл на компьютере</div>
+              </div>
+              <button id="set-add-exe" class="btn-glass focusable">Выбрать .exe</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Дополнительные папки сканирования</div>
+                <div id="custom-folders-list" class="folders-list"></div>
+              </div>
+              <button id="set-add-folder" class="btn-glass focusable">+ Папка</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Резервная копия библиотеки</div>
+                <div class="setting-sub">Сохранить или восстановить игры, обложки и настройки (.zip)</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button id="set-export-backup" class="btn-glass small focusable">Экспорт</button>
+                <button id="set-import-backup" class="btn-glass small focusable">Импорт</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3>Звук и интерфейс</h3>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Звуки интерфейса</div>
+                <div class="setting-sub">Консольные эффекты навигации и запуска</div>
+              </div>
+              <label class="switch">
+                <input id="set-sound-enabled" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Громкость звуков</div>
+                <div class="setting-sub" id="set-volume-label">70%</div>
+              </div>
+              <input id="set-sound-volume" type="range" min="0" max="100" value="70" class="range-slider" />
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Полноэкранный режим (Alt+Enter)</div>
+                <div class="setting-sub">Запускать без рамок на весь экран</div>
+              </div>
+              <label class="switch">
+                <input id="set-fullscreen" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Иконки геймпада</div>
+                <div class="setting-sub">Стиль подсказок кнопок внизу экрана</div>
+              </div>
+              <select id="set-controller-style" class="select-glass">
+                <option value="auto">Авто</option>
+                <option value="ps">PlayStation (✕ ○ □ △)</option>
+                <option value="xbox">Xbox (A B X Y)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Тема оформления</div>
+                <div class="setting-sub">Цветовая палитра интерфейса</div>
+              </div>
+              <select id="set-theme" class="select-glass">
+                <option value="ps5">PS5 Space Blue</option>
+                <option value="obsidian">Obsidian OLED</option>
+                <option value="cyber">Neon Cyber</option>
+                <option value="minimal">Slate Minimal</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Масштаб интерфейса</div>
+                <div class="setting-sub">Размер элементов и текста на экране</div>
+              </div>
+              <select id="set-ui-scale" class="select-glass">
+                <option value="0.85">85%</option>
+                <option value="1">100% (Стандарт)</option>
+                <option value="1.15">115% (Крупный)</option>
+                <option value="1.3">130% (ТВ-режим)</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Экран первой настройки</div>
+                <div class="setting-sub">Запустить мастер первоначальной настройки заново</div>
+              </div>
+              <button id="set-run-onboarding" class="btn-glass small focusable">Запустить</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Видеофоны и трейлеры игр</div>
+                <div class="setting-sub">Проигрывать трейлер на фоне при выборе игры</div>
+              </div>
+              <label class="switch">
+                <input id="set-video-bg" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Новогоднее оформление</div>
+                <div class="setting-sub">Гирлянда на верхней панели и снег с учётом времени суток</div>
+              </div>
+              <label class="switch">
+                <input id="set-newyear" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Автозапуск с Windows (Режим консоли)</div>
+                <div class="setting-sub">Запускать NovaPlay автоматически при входе в систему</div>
+              </div>
+              <label class="switch">
+                <input id="set-autostart" type="checkbox" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Scan Progress Pill -->
+  <div id="scan-toast" class="scan-toast hidden">
+    <div class="spinner"></div>
+    <div class="scan-toast-info">
+      <div id="scan-toast-msg">Сканирование...</div>
+      <div class="progress-bar"><div id="scan-progress-fill" class="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Game Details / Edit Modal -->
+  <div id="modal-details" class="modal-backdrop hidden">
+    <div class="modal-card modal-large">
+      <div class="modal-header">
+        <h2 id="det-title-head">Информация об игре</h2>
+        <button id="det-close" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body details-layout">
+        <div class="details-left">
+          <div class="details-cover-box">
+            <img id="det-cover" alt="" />
+          </div>
+          <div class="details-art-btns">
+            <button id="det-pick-cover" class="btn-glass small">Сменить обложку</button>
+            <button id="det-pick-hero" class="btn-glass small">Сменить фон</button>
+            <button id="det-pick-logo" class="btn-glass small">Сменить лого</button>
+          </div>
+          <button id="det-open-folder" class="btn-glass full-w">Открыть папку с игрой</button>
+          <button id="det-delete" class="btn-danger full-w">Удалить из библиотеки</button>
+        </div>
+
+        <div class="details-right">
+          <div class="det-subtabs">
+            <button class="det-subtab active" data-dettab="overview">Обзор и Новости</button>
+            <button class="det-subtab" data-dettab="media">Достижения и Скриншоты</button>
+            <button class="det-subtab" data-dettab="config">Запуск и Обложка</button>
+          </div>
+
+          <div id="det-pane-overview" class="det-pane active">
+            <div class="details-meta-grid" id="det-meta-info"></div>
+            <p id="det-description" class="details-desc"></p>
+
+            <div class="details-edit-box">
+              <h4>Статус прохождения и заметки</h4>
+              <div class="form-row">
+                <label>Статус</label>
+                <select id="det-input-status" class="select-glass">
+                  <option value="">Не задан</option>
+                  <option value="playing">▶ Прохожу</option>
+                  <option value="completed">✔ Пройдена</option>
+                  <option value="backlog">📌 В планах</option>
+                  <option value="dropped">⏸ Заброшена</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Личная оценка</label>
+                <select id="det-input-rating" class="select-glass">
+                  <option value="0">Без оценки</option>
+                  <option value="10">10 / 10</option>
+                  <option value="9">9 / 10</option>
+                  <option value="8">8 / 10</option>
+                  <option value="7">7 / 10</option>
+                  <option value="6">6 / 10</option>
+                  <option value="5">5 / 10</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <label>Заметки</label>
+                <input id="det-input-notes" type="text" placeholder="Мои заметки по игре..." />
+              </div>
+              <div class="form-actions">
+                <button id="det-save-notes" class="btn-primary">Сохранить</button>
+              </div>
+            </div>
+
+            <div id="det-news-box" class="details-achievements hidden">
+              <h4>Новости и обновления</h4>
+              <div id="det-news-list" class="news-list"></div>
+            </div>
+          </div>
+
+          <div id="det-pane-media" class="det-pane">
+            <div id="det-achievements-box" class="details-achievements hidden">
+              <h4>Достижения <span id="det-ach-count" class="badge"></span></h4>
+              <div id="det-ach-list" class="ach-list"></div>
+            </div>
+
+            <div id="det-gallery-box" class="details-achievements hidden">
+              <h4>Галерея скриншотов</h4>
+              <div id="det-gallery-list" class="gallery-grid"></div>
+            </div>
+          </div>
+
+          <div id="det-pane-config" class="det-pane">
+            <div class="details-edit-box">
+              <h4>Параметры запуска</h4>
+              <div class="form-row">
+                <label>Название</label>
+                <input id="det-input-title" type="text" />
+              </div>
+              <div class="form-row">
+                <label>Путь к .exe</label>
+                <div class="search-inline" style="margin-top:0;">
+                  <input id="det-input-exe" type="text" />
+                  <button id="det-pick-exe" class="btn-glass small">Выбрать .exe</button>
+                </div>
+              </div>
+              <div class="form-row">
+                <label>Аргументы запуска</label>
+                <input id="det-input-args" type="text" placeholder="-windowed -novid..." />
+              </div>
+              <div class="form-actions">
+                <button id="det-save" class="btn-primary">Сохранить изменения</button>
+                <button id="det-refresh-meta" class="btn-glass">Обновить из интернета</button>
+              </div>
+            </div>
+
+            <div class="details-steam-search">
+              <h4>Поиск обложки и описания в Steam</h4>
+              <div class="search-inline">
+                <input id="det-steam-query" type="text" placeholder="Введите название игры..." />
+                <button id="det-steam-search-btn" class="btn-glass">Найти</button>
+              </div>
+              <div id="det-steam-results" class="steam-results"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Game Choice Modal -->
+  <div id="modal-add-game" class="modal-backdrop hidden">
+    <div class="modal-card modal-add-game">
+      <h3>Добавить игру</h3>
+      <p style="color:var(--text-muted);font-size:14px;margin:6px 0 20px;">Выберите способ добавления игры в вашу библиотеку</p>
+      <div class="add-game-choices">
+        <button id="add-choice-steam" class="add-choice-card focusable">
+          <div class="add-choice-icon steam">🎮</div>
+          <div class="add-choice-title">Из Steam</div>
+          <div class="add-choice-sub">Выбрать игру из аккаунта Steam или просканировать установленные</div>
+        </button>
+        <button id="add-choice-local" class="add-choice-card focusable">
+          <div class="add-choice-icon local">📁</div>
+          <div class="add-choice-title">Локальная (.exe)</div>
+          <div class="add-choice-sub">Указать исполняемый файл игры вручную с диска</div>
+        </button>
+      </div>
+      <button id="add-game-close" class="btn-glass focusable" style="width:100%;margin-top:16px;">Отмена</button>
+    </div>
+  </div>
+
+  <!-- Power / Quick Menu Modal -->
+  <div id="modal-power" class="modal-backdrop hidden">
+    <div class="modal-card modal-power">
+      <h2>Питание и система</h2>
+      <div class="power-grid">
+        <button class="power-btn focusable" data-cmd="minimize">
+          <span>🗕</span>
+          <strong>Свернуть</strong>
+        </button>
+        <button class="power-btn focusable" data-cmd="exit">
+          <span>🚪</span>
+          <strong>Выход на рабочий стол</strong>
+        </button>
+        <button class="power-btn focusable" data-cmd="sleep">
+          <span>🌙</span>
+          <strong>Спящий режим</strong>
+        </button>
+        <button class="power-btn focusable" data-cmd="restart">
+          <span>🔄</span>
+          <strong>Перезагрузка</strong>
+        </button>
+        <button class="power-btn danger focusable" data-cmd="shutdown">
+          <span>⏻</span>
+          <strong>Выключить ПК</strong>
+        </button>
+      </div>
+      <button id="power-close" class="btn-glass full-w" style="margin-top:16px">Отмена (Esc)</button>
+    </div>
+  </div>
+
+  <!-- First-Run Onboarding Wizard -->
+  <div id="modal-onboarding" class="modal-backdrop hidden">
+    <div class="modal-card modal-onboard">
+      <div class="onboard-progress">
+        <span class="onboard-dot active" data-step="1">1. Тема</span>
+        <span class="onboard-dot" data-step="2">2. Масштаб</span>
+        <span class="onboard-dot" data-step="3">3. Игры</span>
+      </div>
+
+      <!-- Step 1: Theme -->
+      <div id="onb-step-1" class="onb-step active">
+        <div class="empty-orb" style="margin:0 auto 12px;"></div>
+        <h2>Добро пожаловать в NovaPlay</h2>
+        <p class="onb-sub">Выберите тему оформления для вашего игрового пространства</p>
+        <div class="onb-grid-4">
+          <button class="onb-choice active" data-theme="ps5">
+            <span class="swatch sw-ps5"></span>
+            <strong>PS5 Space Blue</strong>
+          </button>
+          <button class="onb-choice" data-theme="obsidian">
+            <span class="swatch sw-obsidian"></span>
+            <strong>Obsidian OLED</strong>
+          </button>
+          <button class="onb-choice" data-theme="cyber">
+            <span class="swatch sw-cyber"></span>
+            <strong>Neon Cyber</strong>
+          </button>
+          <button class="onb-choice" data-theme="minimal">
+            <span class="swatch sw-minimal"></span>
+            <strong>Slate Minimal</strong>
+          </button>
+        </div>
+        <div class="onb-footer">
+          <button id="onb-next-1" class="btn-primary">Далее →</button>
+        </div>
+      </div>
+
+      <!-- Step 2: UI Scale -->
+      <div id="onb-step-2" class="onb-step">
+        <h2>Масштаб интерфейса</h2>
+        <p class="onb-sub">Настройте размер интерфейса под ваш монитор или телевизор</p>
+        <div class="onb-grid-4">
+          <button class="onb-choice" data-scale="0.85"><strong>85%</strong><span>Компактный</span></button>
+          <button class="onb-choice active" data-scale="1"><strong>100%</strong><span>Стандарт</span></button>
+          <button class="onb-choice" data-scale="1.15"><strong>115%</strong><span>Крупный</span></button>
+          <button class="onb-choice" data-scale="1.3"><strong>130%</strong><span>ТВ-режим</span></button>
+        </div>
+        <div class="onb-footer">
+          <button id="onb-back-2" class="btn-glass">← Назад</button>
+          <button id="onb-next-2" class="btn-primary">Далее →</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Add / Scan Games -->
+      <div id="onb-step-3" class="onb-step">
+        <h2>Добавление игр</h2>
+        <p class="onb-sub">Найдите установленные игры автоматически или выберите папку вручную</p>
+        <div class="onb-actions-col">
+          <button id="onb-auto-scan" class="btn-primary full-w">⚡ Автопоиск Steam / Epic / GOG</button>
+          <button id="onb-pick-folder" class="btn-glass full-w">📁 Выбрать папку с играми</button>
+          <button id="onb-add-exe" class="btn-glass full-w">🎮 Добавить .exe вручную</button>
+        </div>
+        <div class="onb-footer">
+          <button id="onb-back-3" class="btn-glass">← Назад</button>
+          <button id="onb-finish" class="btn-primary">Завершить настройку ✔</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Client Game Details & Download Modal -->
+  <div id="modal-client-game" class="modal-backdrop hidden">
+    <div class="modal-card modal-large">
+      <div class="modal-header">
+        <h2 id="cdet-title">Игра</h2>
+        <button id="cdet-close" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body details-layout">
+        <div class="details-left">
+          <div class="details-cover-box">
+            <img id="cdet-cover" alt="" />
+          </div>
+          <button id="cdet-download" class="btn-primary full-w" style="padding:14px;">Скачать игру</button>
+          <button id="cdet-add-library" class="btn-glass full-w focusable" style="padding:12px;margin-top:10px;">+ Добавить в библиотеку</button>
+          <div id="cdet-drives" class="cdet-drives"></div>
+        </div>
+        <div class="details-right">
+          <div class="details-meta-grid" id="cdet-meta"></div>
+          <p id="cdet-desc" class="details-desc"></p>
+          <div id="cdet-ach-box" class="details-achievements hidden">
+            <h4>Достижения <span id="cdet-ach-count" class="badge"></span></h4>
+            <div id="cdet-ach-list" class="ach-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screenshot Lightbox Modal -->
+  <div id="modal-lightbox" class="modal-backdrop hidden">
+    <img id="lightbox-img" class="lightbox-img" alt="" />
+  </div>
+
+  <!-- On-Screen Keyboard Modal (Gamepad OSK) -->
+  <div id="modal-osk" class="modal-backdrop hidden">
+    <div class="modal-card modal-osk">
+      <div class="osk-header">
+        <input id="osk-preview" type="text" readonly />
+        <button id="osk-lang" class="btn-glass small">RU / EN</button>
+      </div>
+      <div id="osk-keys" class="osk-keys"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Controller HUD -->
+  <footer id="controller-hud">
+    <div class="hud-hints" id="hud-hints"></div>
+  </footer>
+
+  <script src="js/hls.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
