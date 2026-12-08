@@ -104,6 +104,7 @@ public class LibraryStore
     public bool UpsertDiscoveredGames(IEnumerable<GameEntry> discovered, out int addedCount)
     {
         addedCount = 0;
+        bool changed = false;
         lock (_lock)
         {
             foreach (var g in discovered)
@@ -111,17 +112,58 @@ public class LibraryStore
                 var existing = Games.FirstOrDefault(x =>
                     (!string.IsNullOrEmpty(g.SteamAppId) && x.SteamAppId == g.SteamAppId) ||
                     (!string.IsNullOrEmpty(g.ExePath) && string.Equals(x.ExePath, g.ExePath, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Arguments ?? "", g.Arguments ?? "", StringComparison.OrdinalIgnoreCase)) ||
-                    (!string.IsNullOrEmpty(g.LaunchUri) && string.Equals(x.LaunchUri, g.LaunchUri, StringComparison.OrdinalIgnoreCase)));
+                    (!string.IsNullOrEmpty(g.LaunchUri) && string.Equals(x.LaunchUri, g.LaunchUri, StringComparison.OrdinalIgnoreCase)) ||
+                    (string.Equals(x.Title, g.Title, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Source, g.Source, StringComparison.OrdinalIgnoreCase)));
 
                 if (existing == null)
                 {
                     Games.Add(g);
                     addedCount++;
+                    changed = true;
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(g.ExePath) && File.Exists(g.ExePath) &&
+                        !string.Equals(existing.ExePath, g.ExePath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        existing.ExePath = g.ExePath;
+                        changed = true;
+                    }
+                    if (!string.IsNullOrEmpty(g.WorkingDir) && Directory.Exists(g.WorkingDir) &&
+                        !string.Equals(existing.WorkingDir, g.WorkingDir, StringComparison.OrdinalIgnoreCase))
+                    {
+                        existing.WorkingDir = g.WorkingDir;
+                        changed = true;
+                    }
+                    if (!string.IsNullOrEmpty(g.LaunchUri) &&
+                        !string.Equals(existing.LaunchUri, g.LaunchUri, StringComparison.OrdinalIgnoreCase))
+                    {
+                        existing.LaunchUri = g.LaunchUri;
+                        changed = true;
+                    }
+                    if (!existing.IsInstalled)
+                    {
+                        existing.IsInstalled = true;
+                        changed = true;
+                    }
+                }
+            }
+
+            foreach (var x in Games)
+            {
+                if ((x.Source == "Local" || x.Source == "Custom") && !string.IsNullOrEmpty(x.ExePath))
+                {
+                    bool exists = File.Exists(x.ExePath);
+                    if (x.IsInstalled != exists)
+                    {
+                        x.IsInstalled = exists;
+                        changed = true;
+                    }
                 }
             }
         }
-        if (addedCount > 0) SaveGames();
-        return addedCount > 0;
+        if (changed) SaveGames();
+        return changed;
     }
 
     public void UpdateGame(GameEntry updated)

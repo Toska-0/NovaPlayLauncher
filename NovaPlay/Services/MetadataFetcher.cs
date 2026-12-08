@@ -92,6 +92,42 @@ public class MetadataFetcher
         return candidates;
     }
 
+    private static string NormalizeTitle(string s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return "";
+        var chars = s.ToLowerInvariant().Where(c => char.IsLetterOrDigit(c) || char.IsWhiteSpace(c)).ToArray();
+        return Regex.Replace(new string(chars), @"\s+", " ").Trim();
+    }
+
+    private static SteamSearchResult? FindBestSteamMatch(List<SteamSearchResult> results, string query)
+    {
+        if (results.Count == 0) return null;
+        var normQ = NormalizeTitle(query);
+        if (string.IsNullOrEmpty(normQ)) return null;
+
+        var exact = results.FirstOrDefault(r => NormalizeTitle(r.Name) == normQ);
+        if (exact != null) return exact;
+
+        var qTokens = normQ.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        if (qTokens.Count == 0) return null;
+
+        SteamSearchResult? best = null;
+        double bestScore = 0;
+        foreach (var r in results)
+        {
+            var rTokens = NormalizeTitle(r.Name).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+            if (rTokens.Count == 0) continue;
+            int inter = qTokens.Count(t => rTokens.Contains(t));
+            double score = (double)inter / Math.Max(qTokens.Count, rTokens.Count);
+            if (score >= 0.75 && score > bestScore)
+            {
+                bestScore = score;
+                best = r;
+            }
+        }
+        return best;
+    }
+
     public async Task<bool> FetchForGameAsync(GameEntry game, bool force = false, CancellationToken ct = default)
     {
         if (game.MetadataFetched && game.AchievementsFetched && !force && !string.IsNullOrEmpty(game.CoverFile))
@@ -112,11 +148,10 @@ public class MetadataFetcher
                 foreach (var query in BuildSearchCandidates(game))
                 {
                     var results = await SearchSteamAsync(query, ct);
-                    if (results.Count > 0)
+                    var match = FindBestSteamMatch(results, query);
+                    if (match != null)
                     {
-                        var exact = results.FirstOrDefault(r =>
-                            r.Name.Equals(query, StringComparison.OrdinalIgnoreCase));
-                        game.SteamAppId = (exact ?? results[0]).AppId;
+                        game.SteamAppId = match.AppId;
                         break;
                     }
                 }
@@ -399,10 +434,10 @@ public class MetadataFetcher
                 foreach (var query in BuildSearchCandidates(game))
                 {
                     var results = await SearchSteamAsync(query, ct);
-                    if (results.Count > 0)
+                    var match = FindBestSteamMatch(results, query);
+                    if (match != null)
                     {
-                        var exact = results.FirstOrDefault(r => r.Name.Equals(query, StringComparison.OrdinalIgnoreCase));
-                        game.SteamAppId = (exact ?? results[0]).AppId;
+                        game.SteamAppId = match.AppId;
                         break;
                     }
                 }

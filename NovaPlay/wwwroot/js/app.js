@@ -1803,9 +1803,10 @@ window.chrome?.webview?.addEventListener('message', (ev) => {
       (payload || []).forEach(r => {
         const row = document.createElement('div');
         row.className = 'steam-res-item';
+        const safeImg = safeHttpUrl(r.tinyImage);
         row.innerHTML = `
           <div class="steam-res-left">
-            ${r.tinyImage ? `<img src="${r.tinyImage}" alt="" />` : ''}
+            ${safeImg ? `<img src="${escapeHtml(safeImg)}" alt="" />` : ''}
             <span>${escapeHtml(r.name)}</span>
           </div>
           <span class="meta-pill">Выбрать</span>
@@ -2314,6 +2315,11 @@ function updateClock() {
 }
 updateClock();
 setInterval(updateClock, 15000);
+
+function safeHttpUrl(u) {
+  if (!u || typeof u !== 'string') return '';
+  return /^https?:\/\//i.test(u.trim()) ? u.trim() : '';
+}
 
 function escapeHtml(s) {
   return (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -164,30 +164,50 @@ public class MainForm : Form
 
     private async void MainForm_Load(object? sender, EventArgs e)
     {
-        var userDataFolder = Path.Combine(_store.DataDir, "WebView2");
-        var envOpts = new CoreWebView2EnvironmentOptions(
-            "--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion");
-        var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder, envOpts);
-        await _webView.EnsureCoreWebView2Async(env);
+        try
+        {
+            var userDataFolder = Path.Combine(_store.DataDir, "WebView2");
+            var envOpts = new CoreWebView2EnvironmentOptions(
+                "--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-features=CalculateNativeWinOcclusion");
+            var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder, envOpts);
+            await _webView.EnsureCoreWebView2Async(env);
 
-        var core = _webView.CoreWebView2;
-        core.Settings.AreDefaultContextMenusEnabled = false;
-        core.Settings.AreDevToolsEnabled = true;
-        core.Settings.IsStatusBarEnabled = false;
-        core.Settings.IsZoomControlEnabled = false;
+            var core = _webView.CoreWebView2;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+#if DEBUG
+            core.Settings.AreDevToolsEnabled = true;
+#else
+            core.Settings.AreDevToolsEnabled = false;
+#endif
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.IsZoomControlEnabled = false;
 
-        core.SetVirtualHostNameToFolderMapping(
-            "cache.novaplay",
-            _store.CacheDir,
-            CoreWebView2HostResourceAccessKind.Allow);
+            core.SetVirtualHostNameToFolderMapping(
+                "cache.novaplay",
+                _store.CacheDir,
+                CoreWebView2HostResourceAccessKind.Allow);
 
-        core.AddWebResourceRequestedFilter("https://app.novaplay/*", CoreWebView2WebResourceContext.All);
-        core.WebResourceRequested += Core_WebResourceRequested;
-        core.WebMessageReceived += Core_WebMessageReceived;
+            core.AddWebResourceRequestedFilter("https://app.novaplay/*", CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested += Core_WebResourceRequested;
+            core.WebMessageReceived += Core_WebMessageReceived;
 
-        _webView.Source = new Uri("https://app.novaplay/index.html");
-        _gamepadTimer.Start();
-        _sysTimer.Start();
+            _webView.Source = new Uri("https://app.novaplay/index.html");
+            _gamepadTimer.Start();
+            _sysTimer.Start();
+        }
+        catch (Exception ex)
+        {
+            var res = MessageBox.Show(
+                $"Не удалось инициализировать Microsoft Edge WebView2 Runtime.\n\nОшибка: {ex.Message}\n\nОткрыть страницу загрузки WebView2 Runtime?",
+                "NovaPlay — требуется WebView2",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Error);
+            if (res == DialogResult.Yes)
+            {
+                try { Process.Start(new ProcessStartInfo("https://developer.microsoft.com/en-us/microsoft-edge/webview2/") { UseShellExecute = true }); } catch { }
+            }
+            Close();
+        }
     }
 
     private void Core_WebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
@@ -268,6 +288,9 @@ public class MainForm : Form
 
     private async void Core_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
+        if (string.IsNullOrEmpty(e.Source) || !e.Source.StartsWith("https://app.novaplay/", StringComparison.OrdinalIgnoreCase))
+            return;
+
         try
         {
             using var doc = JsonDocument.Parse(e.WebMessageAsJson);

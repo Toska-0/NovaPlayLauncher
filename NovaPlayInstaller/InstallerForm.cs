@@ -35,6 +35,9 @@ public sealed class InstallerForm : Form
     private CheckBox _chkStartMenu = null!;
     private CheckBox _chkAutoStart = null!;
     private CheckBox _chkLaunch = null!;
+    private CheckBox _chkRemoveUserData = null!;
+    private bool _removeUserData = false;
+    private string? _deferredCleanupDir;
     private Button _primaryBtn = null!;
     private Button _cancelBtn = null!;
     private Button _closeTopBtn = null!;
@@ -158,6 +161,10 @@ public sealed class InstallerForm : Form
         _chkLaunch.Visible = false;
         _chkLaunch.CheckedChanged += (_, _) => _launchAfter = _chkLaunch.Checked;
 
+        _chkRemoveUserData = CreateCheck("Удалить также библиотеку, настройки и кэш", 180, _removeUserData);
+        _chkRemoveUserData.Visible = _uninstallMode;
+        _chkRemoveUserData.CheckedChanged += (_, _) => _removeUserData = _chkRemoveUserData.Checked;
+
         _primaryBtn = new Button
         {
             Text = _uninstallMode ? "Удалить" : "Установить",
@@ -188,7 +195,7 @@ public sealed class InstallerForm : Form
 
         _rightPanel.Controls.AddRange(new Control[]
         {
-            _pathBox, _browseBtn, _chkDesktop, _chkStartMenu, _chkAutoStart, _chkLaunch, _primaryBtn, _cancelBtn
+            _pathBox, _browseBtn, _chkDesktop, _chkStartMenu, _chkAutoStart, _chkLaunch, _chkRemoveUserData, _primaryBtn, _cancelBtn
         });
 
         if (_uninstallMode)
@@ -377,8 +384,34 @@ public sealed class InstallerForm : Form
         }
     }
 
+    private static bool IsWebView2RuntimeInstalled()
+    {
+        const string clientGuid = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+        string?[] versions =
+        {
+            Registry.GetValue($@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{clientGuid}", "pv", null) as string,
+            Registry.GetValue($@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\EdgeUpdate\Clients\{clientGuid}", "pv", null) as string,
+            Registry.GetValue($@"HKEY_CURRENT_USER\Software\Microsoft\EdgeUpdate\Clients\{clientGuid}", "pv", null) as string
+        };
+        return versions.Any(v => !string.IsNullOrWhiteSpace(v) && v != "0.0.0.0");
+    }
+
     private async Task RunInstallAsync()
     {
+        if (!IsWebView2RuntimeInstalled())
+        {
+            var ask = MessageBox.Show(
+                "На этом ПК не найден Microsoft Edge WebView2 Runtime, необходимый для работы NovaPlay.\n\nОткрыть официальную страницу загрузки WebView2 Runtime?",
+                "NovaPlay — требуется WebView2 Runtime",
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Warning);
+            if (ask == DialogResult.Yes)
+            {
+                try { Process.Start(new ProcessStartInfo("https://developer.microsoft.com/en-us/microsoft-edge/webview2/") { UseShellExecute = true }); } catch { }
+            }
+            if (ask == DialogResult.Cancel) return;
+        }
+
         _step = 1;
         _pathBox.Visible = _browseBtn.Visible = _chkDesktop.Visible = _chkStartMenu.Visible = _chkAutoStart.Visible = false;
         _primaryBtn.Enabled = false;
@@ -472,6 +505,7 @@ public sealed class InstallerForm : Form
     private async Task RunUninstallAsync()
     {
         _step = 1;
+        _chkRemoveUserData.Visible = false;
         _primaryBtn.Enabled = false;
         _cancelBtn.Visible = false;
 
@@ -496,11 +530,19 @@ public sealed class InstallerForm : Form
             var dir = uninst?.OpenSubKey("NovaPlay")?.GetValue("InstallLocation") as string;
             uninst?.DeleteSubKeyTree("NovaPlay", false);
 
-            SetProg(85, "Удаление файлов...");
+            SetProg(80, "Удаление файлов приложения...");
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
             {
                 var exe = Path.Combine(dir, "NovaPlay.exe");
                 if (File.Exists(exe)) File.Delete(exe);
+                _deferredCleanupDir = dir;
+            }
+
+            if (_removeUserData)
+            {
+                SetProg(92, "Удаление библиотеки и кэша...");
+                var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaPlay");
+                if (Directory.Exists(userData)) Directory.Delete(userData, true);
             }
         }
         catch { }
@@ -511,6 +553,25 @@ public sealed class InstallerForm : Form
         _primaryBtn.Text = "Готово";
         _primaryBtn.Enabled = true;
         _rightPanel.Invalidate();
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(_deferredCleanupDir) && Directory.Exists(_deferredCleanupDir))
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = $"/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"{_deferredCleanupDir}\"",
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                });
+            }
+            catch { }
+        }
+        base.OnFormClosed(e);
     }
 
     private void SetProg(double pct, string status)
